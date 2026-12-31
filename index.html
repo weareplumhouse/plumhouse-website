@@ -6342,6 +6342,15 @@ html[data-theme="dark"] .when-chip.sel{background:#C41E30!important;color:#fff!i
 #v14Fs .v14-fs-title{color:#F5F3EF;font:600 15px/1.3 Archivo,system-ui,sans-serif;letter-spacing:.04em;text-align:center}
 #v14Fs .v14-fs-close{position:absolute;top:-14px;right:-6px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:#C41E30;color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2;box-shadow:0 10px 26px rgba(0,0,0,.45)}
 @media(min-width:900px){#v14Fs .v14-fs-box{width:min(88vw,460px)}}
+/* v16: header Book + booking Back visible in light and dark */
+#nav .btn{background:#121212!important;color:#F5F3EF!important;border-color:#121212!important}
+#nav .btn:hover{background:#C41E30!important;color:#fff!important;border-color:#C41E30!important}
+html[data-theme="dark"] #nav .btn{background:#F5F3EF!important;color:#121212!important;border-color:#F5F3EF!important}
+html[data-theme="dark"] #nav .btn:hover{background:#C41E30!important;color:#fff!important;border-color:#C41E30!important}
+#bkClose{color:#121212!important;border-color:rgba(18,18,18,.45)!important;background:rgba(255,255,255,.65)!important}
+#bkClose:hover{background:#121212!important;color:#F5F3EF!important;border-color:#121212!important}
+html[data-theme="dark"] #bkClose{color:#F5F3EF!important;border-color:rgba(245,243,239,.45)!important;background:rgba(255,255,255,.08)!important}
+html[data-theme="dark"] #bkClose:hover{background:#F5F3EF!important;color:#121212!important;border-color:#F5F3EF!important}
 </style>
 <script id="v14-fixes-js">
 /* ===== v14 common: fullscreen tap + badge text ===== */
@@ -11309,6 +11318,13 @@ html[data-theme="dark"] #work .v14-fan-now{color:#F2EAD9}
 /* v15 phone: no bottom nav bar, no reserved space */
 .bottomnav{display:none!important}
 .phone{padding-bottom:var(--bottom)!important}
+/* v16: header Book + booking Back/close visible in light and dark */
+.topbar .btn{background:#121212!important;color:#F5F3EF!important;border-color:#121212!important}
+.topbar .btn:active{background:#C41E30!important;color:#fff!important;border-color:#C41E30!important}
+html[data-theme="dark"] .topbar .btn{background:#F5F3EF!important;color:#121212!important;border-color:#F5F3EF!important}
+html[data-theme="dark"] .topbar .btn:active{background:#C41E30!important;color:#fff!important;border-color:#C41E30!important}
+#bookSheet .close{color:#121212!important;background:#F5F3EF!important;border-color:rgba(18,18,18,.4)!important}
+html[data-theme="dark"] #bookSheet .close{color:#F5F3EF!important;background:#1f1a14!important;border-color:rgba(245,243,239,.4)!important}
 </style>
 <script id="v14-fixes-js">
 /* ===== v14 common: fullscreen tap + badge text ===== */
