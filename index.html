@@ -6324,6 +6324,87 @@ window.addEventListener("load",function(){run();setTimeout(run,800);setTimeout(r
 })();
 <\/script>
 
+
+<style id="v14-fixes-css">
+/* ===== v14 (only 5 fixes) ===== */
+/* 3. booking when-chips selected readable both themes */
+.bk-chip input:checked+span,.when-chip.sel,
+html[data-theme="dark"] .bk-chip input:checked+span,
+html[data-theme="dark"] .when-chip.sel{background:#C41E30!important;color:#fff!important;border-color:#C41E30!important}
+/* 5. 70+ card: logo clear of white box */
+.v3-b-tall .v3-b-logo{width:104px!important;max-width:44%!important;height:auto!important;margin-bottom:30px!important}
+.v3-b-tall .v3-b-inner{margin-top:auto!important}
+/* 1. fullscreen video overlay */
+#v14Fs{position:fixed;inset:0;z-index:99999;display:none;background:rgba(8,6,6,.94);align-items:center;justify-content:center}
+#v14Fs.open{display:flex}
+#v14Fs .v14-fs-box{position:relative;width:min(94vw,520px);max-height:94dvh;display:flex;flex-direction:column;align-items:center;gap:12px}
+#v14Fs video{width:100%;max-height:86dvh;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#v14Fs .v14-fs-title{color:#F5F3EF;font:600 15px/1.3 Archivo,system-ui,sans-serif;letter-spacing:.04em;text-align:center}
+#v14Fs .v14-fs-close{position:absolute;top:-14px;right:-6px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:#C41E30;color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+@media(min-width:900px){#v14Fs .v14-fs-box{width:min(88vw,460px)}}
+</style>
+<script id="v14-fixes-js">
+/* ===== v14 common: fullscreen tap + badge text ===== */
+(function(){
+"use strict";
+var overlay=null,ovVideo=null,ovTitle=null,down=null;
+function ensure(){
+ if(overlay)return;
+ overlay=document.createElement("div");overlay.id="v14Fs";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Video player");
+ overlay.innerHTML="<div class='v14-fs-box'><button type='button' class='v14-fs-close' aria-label='Close video'>\u2715</button><video controls playsinline loop></video><div class='v14-fs-title'></div></div>";
+ document.body.appendChild(overlay);
+ ovVideo=overlay.querySelector("video");ovTitle=overlay.querySelector(".v14-fs-title");
+ overlay.addEventListener("click",function(e){if(e.target===overlay)close();});
+ overlay.querySelector(".v14-fs-close").addEventListener("click",close);
+ ovVideo.addEventListener("click",function(e){e.stopPropagation();});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&overlay.classList.contains("open"))close();});
+}
+function deckVideos(){return Array.prototype.slice.call(document.querySelectorAll("#work video"));}
+window.__v14Open=function(card){
+ if(!card)return;var v=card.querySelector("video");if(!v)return;
+ ensure();
+ deckVideos().forEach(function(d){d.muted=true;try{d.pause();}catch(e){}});
+ ovVideo.src=v.currentSrc||v.getAttribute("src");
+ try{ovVideo.currentTime=v.currentTime||0;}catch(e){}
+ ovVideo.muted=false;ovVideo.volume=1;
+ ovTitle.textContent=card.getAttribute("data-title")||v.getAttribute("aria-label")||"";
+ overlay.classList.add("open");
+ document.documentElement.style.overflow="hidden";document.body.style.overflow="hidden";
+ var p=ovVideo.play();if(p&&p.catch)p.catch(function(){});
+ var cb=overlay.querySelector(".v14-fs-close");if(cb)cb.focus();
+};
+function close(){
+ if(!overlay)return;
+ overlay.classList.remove("open");
+ try{ovVideo.pause();}catch(e){}
+ ovVideo.removeAttribute("src");try{ovVideo.load();}catch(e){}
+ document.documentElement.style.overflow="";document.body.style.overflow="";
+ deckVideos().forEach(function(d){d.muted=true;var p=d.play();if(p&&p.catch)p.catch(function(){});});
+}
+window.__v14Close=close;
+document.addEventListener("pointerdown",function(e){
+ var card=e.target.closest?e.target.closest("#work .fan-card,#work .card3d"):null;
+ down=card?{x:e.clientX,y:e.clientY,t:performance.now(),card:card}:null;
+},true);
+document.addEventListener("pointerup",function(e){
+ if(!down)return;
+ var card=e.target.closest?e.target.closest("#work .fan-card,#work .card3d"):null;
+ var ok=card&&card===down.card&&Math.abs(e.clientX-down.x)<10&&Math.abs(e.clientY-down.y)<10&&performance.now()-down.t<600;
+ var c=down.card;down=null;
+ if(ok&&!(c.getAttribute("data-v14tap")&&performance.now()-Number(c.getAttribute("data-v14tap"))<800)){
+   setTimeout(function(){window.__v14Open(c);},30);
+ }
+},true);
+function badges(){
+ document.querySelectorAll("#work .v12-mute,#work .tap").forEach(function(b){
+  if(/tap for sound|sound on/i.test(b.textContent))b.textContent="Tap to watch";
+ });
+}
+function leadText(){document.querySelectorAll("#work .work-sub,#work .lead").forEach(function(p){
+ if(p.innerHTML.indexOf("Tap any film for sound")>-1)p.innerHTML=p.innerHTML.replace("Tap any film for sound","Tap any film to watch");});}
+setInterval(function(){badges();leadText();},900);badges();leadText();
+})();
+<\/script>
 </body>
 </html>
 `;
@@ -11171,6 +11252,245 @@ window.addEventListener("load",function(){run();setTimeout(run,800);setTimeout(r
 })();
 <\/script>
 
+
+<style id="v14-fixes-css">
+/* ===== v14 (only 5 fixes) ===== */
+/* 3. booking when-chips selected readable both themes */
+.bk-chip input:checked+span,.when-chip.sel,
+html[data-theme="dark"] .bk-chip input:checked+span,
+html[data-theme="dark"] .when-chip.sel{background:#C41E30!important;color:#fff!important;border-color:#C41E30!important}
+/* 5. 70+ card: logo clear of white box */
+.v3-b-tall .v3-b-logo{width:104px!important;max-width:44%!important;height:auto!important;margin-bottom:30px!important}
+.v3-b-tall .v3-b-inner{margin-top:auto!important}
+/* 1. fullscreen video overlay */
+#v14Fs{position:fixed;inset:0;z-index:99999;display:none;background:rgba(8,6,6,.94);align-items:center;justify-content:center}
+#v14Fs.open{display:flex}
+#v14Fs .v14-fs-box{position:relative;width:min(94vw,520px);max-height:94dvh;display:flex;flex-direction:column;align-items:center;gap:12px}
+#v14Fs video{width:100%;max-height:86dvh;aspect-ratio:9/16;object-fit:contain;background:#000;border-radius:18px;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+#v14Fs .v14-fs-title{color:#F5F3EF;font:600 15px/1.3 Archivo,system-ui,sans-serif;letter-spacing:.04em;text-align:center}
+#v14Fs .v14-fs-close{position:absolute;top:-14px;right:-6px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.5);background:#C41E30;color:#fff;font-size:20px;line-height:1;cursor:pointer;z-index:2;box-shadow:0 10px 26px rgba(0,0,0,.45)}
+@media(min-width:900px){#v14Fs .v14-fs-box{width:min(88vw,460px)}}
+
+/* 4. phone only: hide rating + 20M, space gone */
+.v3-bento-phone{grid-template-areas:"tall tall" "mid views"!important}
+.v3-bento-phone .v3-b-rate,.v3-bento-phone .v3-b-reach{display:none!important}
+/* 2. phone deck = PC fan design, scaled */
+#work .v14-filters{display:flex;gap:.5rem;overflow-x:auto;padding:2px 2px 10px;margin:0 0 .9rem;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#work .v14-filters::-webkit-scrollbar{display:none}
+#work .v14-filters button{flex:none;background:rgba(255,255,255,.32);backdrop-filter:blur(10px) saturate(1.3);border:1px solid rgba(255,255,255,.6);color:inherit;border-radius:999px;padding:.55rem 1rem;font:600 .62rem Archivo,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;min-height:2.6rem}
+html[data-theme="dark"] #work .v14-filters button{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:#F2EAD9}
+#work .v14-filters button.active{background:#121212;border-color:#121212;color:#F5F3EF}
+html[data-theme="dark"] #work .v14-filters button.active{background:#F2EAD9;border-color:#F2EAD9;color:#171410}
+#work .v14-fan-wrap{position:relative;height:540px;overflow:hidden;border-radius:1.6rem;touch-action:pan-y;
+ background:radial-gradient(90% 90% at 50% 0%,#ffffff 0%,#f1eee8 55%,#e6e2da 100%);
+ border:1px solid rgba(255,255,255,.6);box-shadow:0 1px 0 rgba(255,255,255,.85) inset,0 30px 70px rgba(28,26,22,.16)}
+html[data-theme="dark"] #work .v14-fan-wrap{background:radial-gradient(90% 90% at 50% 0%,#2e261c 0%,#1d1812 55%,#14110d 100%);border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.16),0 30px 70px rgba(0,0,0,.5)}
+#work .v14-fan-bg{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#work .v14-fan-bg svg{width:100%;height:100%;display:block}
+#work .v14-fan{position:absolute;inset:0;z-index:1;transform-origin:50% 125%}
+#work .v14-fan-card{position:absolute;left:50%;bottom:122px;width:min(56vw,220px);aspect-ratio:3/4.15;padding:0;border:0;background:none;transform-origin:50% 135%;will-change:transform;min-height:0;cursor:pointer}
+#work .v14-fan-card .fc-visual{position:absolute;inset:0;display:block;overflow:hidden;border-radius:1.3rem;background:#211d16;border:1px solid rgba(255,255,255,.72);box-shadow:0 30px 58px rgba(28,26,22,.3),inset 0 1px 0 rgba(255,255,255,.95)}
+#work .v14-fan-card.is-center .fc-visual{box-shadow:0 40px 78px rgba(28,26,22,.34),0 0 0 2px rgba(196,30,48,.55),inset 0 1px 0 rgba(255,255,255,1)}
+html[data-theme="dark"] #work .v14-fan-card.is-center .fc-visual{box-shadow:0 40px 78px rgba(0,0,0,.5),0 0 0 2px rgba(255,59,78,.65),inset 0 1px 0 rgba(255,255,255,.8)}
+#work .v14-fan-card video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;background:#160607}
+#work .fc-shade{position:absolute;inset:0;z-index:1;background:linear-gradient(0deg,rgba(16,14,11,.82) 0%,rgba(16,14,11,0) 46%)}
+#work .fc-label{position:absolute;left:1rem;right:1rem;bottom:.95rem;text-align:left;color:#f3eee3;display:block;z-index:3;text-shadow:0 2px 14px rgba(16,14,11,.55)}
+#work .fc-label small{display:block;font:600 .55rem Archivo,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase;opacity:.85;margin-bottom:.3rem}
+#work .fc-label strong{font:400 1.25rem/0.95 Archivo,system-ui,sans-serif;text-transform:uppercase;display:block}
+#work .v14-mute{position:absolute;top:.7rem;right:.7rem;z-index:3;background:rgba(10,8,8,.55);color:#fff;border:1px solid rgba(255,255,255,.35);backdrop-filter:blur(8px);border-radius:999px;padding:.32rem .6rem;font:700 .55rem Archivo,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+#work .v14-fan-meta{position:absolute;z-index:6;left:50%;right:auto;transform:translateX(-50%);width:min(660px,94%);bottom:1rem;padding:.45rem .6rem;border-radius:999px;display:grid;grid-template-columns:3rem minmax(0,1fr) 3rem;align-items:center;gap:.5rem;background:linear-gradient(135deg,rgba(255,255,255,.5),rgba(255,255,255,.14) 50%,rgba(232,38,63,.08));border:1px solid rgba(255,255,255,.65);backdrop-filter:blur(16px)}
+html[data-theme="dark"] #work .v14-fan-meta{border-color:rgba(255,255,255,.18);background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 50%,rgba(232,38,63,.12));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 20px 44px rgba(0,0,0,.45)}
+#work .v14-fan-nav{width:3rem;height:3rem;border-radius:50%;border:1px solid rgba(255,255,255,.7);background:rgba(255,255,255,.45);backdrop-filter:blur(12px);font-size:1.1rem;color:#171410;justify-self:center}
+html[data-theme="dark"] #work .v14-fan-nav{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.26);color:#F2EAD9}
+#work .v14-fan-now{text-align:center;min-width:0;height:3.4rem;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+#work .v14-fan-now strong{display:block;font:400 1.05rem/1 Archivo,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#work .v14-fan-now span{display:block;font:600 .58rem Archivo,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.65;margin-top:.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html[data-theme="dark"] #work .v14-fan-now{color:#F2EAD9}
+</style>
+<script id="v14-fixes-js">
+/* ===== v14 common: fullscreen tap + badge text ===== */
+(function(){
+"use strict";
+var overlay=null,ovVideo=null,ovTitle=null,down=null;
+function ensure(){
+ if(overlay)return;
+ overlay=document.createElement("div");overlay.id="v14Fs";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Video player");
+ overlay.innerHTML="<div class='v14-fs-box'><button type='button' class='v14-fs-close' aria-label='Close video'>\u2715</button><video controls playsinline loop></video><div class='v14-fs-title'></div></div>";
+ document.body.appendChild(overlay);
+ ovVideo=overlay.querySelector("video");ovTitle=overlay.querySelector(".v14-fs-title");
+ overlay.addEventListener("click",function(e){if(e.target===overlay)close();});
+ overlay.querySelector(".v14-fs-close").addEventListener("click",close);
+ ovVideo.addEventListener("click",function(e){e.stopPropagation();});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&overlay.classList.contains("open"))close();});
+}
+function deckVideos(){return Array.prototype.slice.call(document.querySelectorAll("#work video"));}
+window.__v14Open=function(card){
+ if(!card)return;var v=card.querySelector("video");if(!v)return;
+ ensure();
+ deckVideos().forEach(function(d){d.muted=true;try{d.pause();}catch(e){}});
+ ovVideo.src=v.currentSrc||v.getAttribute("src");
+ try{ovVideo.currentTime=v.currentTime||0;}catch(e){}
+ ovVideo.muted=false;ovVideo.volume=1;
+ ovTitle.textContent=card.getAttribute("data-title")||v.getAttribute("aria-label")||"";
+ overlay.classList.add("open");
+ document.documentElement.style.overflow="hidden";document.body.style.overflow="hidden";
+ var p=ovVideo.play();if(p&&p.catch)p.catch(function(){});
+ var cb=overlay.querySelector(".v14-fs-close");if(cb)cb.focus();
+};
+function close(){
+ if(!overlay)return;
+ overlay.classList.remove("open");
+ try{ovVideo.pause();}catch(e){}
+ ovVideo.removeAttribute("src");try{ovVideo.load();}catch(e){}
+ document.documentElement.style.overflow="";document.body.style.overflow="";
+ deckVideos().forEach(function(d){d.muted=true;var p=d.play();if(p&&p.catch)p.catch(function(){});});
+}
+window.__v14Close=close;
+document.addEventListener("pointerdown",function(e){
+ var card=e.target.closest?e.target.closest("#work .fan-card,#work .card3d"):null;
+ down=card?{x:e.clientX,y:e.clientY,t:performance.now(),card:card}:null;
+},true);
+document.addEventListener("pointerup",function(e){
+ if(!down)return;
+ var card=e.target.closest?e.target.closest("#work .fan-card,#work .card3d"):null;
+ var ok=card&&card===down.card&&Math.abs(e.clientX-down.x)<10&&Math.abs(e.clientY-down.y)<10&&performance.now()-down.t<600;
+ var c=down.card;down=null;
+ if(ok&&!(c.getAttribute("data-v14tap")&&performance.now()-Number(c.getAttribute("data-v14tap"))<800)){
+   setTimeout(function(){window.__v14Open(c);},30);
+ }
+},true);
+function badges(){
+ document.querySelectorAll("#work .v12-mute,#work .tap").forEach(function(b){
+  if(/tap for sound|sound on/i.test(b.textContent))b.textContent="Tap to watch";
+ });
+}
+function leadText(){document.querySelectorAll("#work .work-sub,#work .lead").forEach(function(p){
+ if(p.innerHTML.indexOf("Tap any film for sound")>-1)p.innerHTML=p.innerHTML.replace("Tap any film for sound","Tap any film to watch");});}
+setInterval(function(){badges();leadText();},900);badges();leadText();
+})();
+
+/* ===== v14 phone: PC fan deck design scaled ===== */
+(function(){
+"use strict";
+var VIDEOS=[
+["cafe-primary-web.mp4","Cafe Film","Cafes & Restaurants"],["restaurent-interior-edit-web.mp4","Restaurant Interior","Cafes & Restaurants"],
+["short-film-for-cafe-web.mp4","Short Film for a Cafe","Cafes & Restaurants"],["dp-jewellers-edit-web.mp4","DP Jewellers Anniversary","Brands & Jewellery"],
+["car-delivery-edit-web.mp4","Car Delivery Day","Brands & Jewellery"],["content-creator-edit-1-tech-content-web.mp4","Tech Creator Edit","Creators & Content"],
+["educational-content-layer-3d-style-edit-web.mp4","Educational 3D Edit","Creators & Content"],["short-form-content-with-only-voiceover-web.mp4","Voiceover Short","Creators & Content"],
+["animated-mogra-web.mp4","Animated Motion Graphics","Creators & Content"],["up20-league-sports-ad-web.mp4","UP20 League Ad","Sports & Events"],
+["up20-audience-interview-web.mp4","UP20 Audience Voices","Sports & Events"],["efx-edit-2-sports-year-revind-web.mp4","Sports Year Rewind","Sports & Events"],
+["team-roster-web.mp4","Team Roster Reveal","Sports & Events"],["f1-farewell-edit-web.mp4","F1 Farewell","Sports & Events"],
+["pre-wedding-shoot-and-edit-web.mp4","Pre Wedding Film","Weddings"]];
+var CATS=["All","Cafes & Restaurants","Brands & Jewellery","Creators & Content","Sports & Events","Weddings"];
+var reduced=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+function wrapOff(off,n){off=((off%n)+n)%n;if(off>n/2)off-=n;return off;}
+var tries=0;
+function init(){
+ var work=document.getElementById("work");if(!work||work.getAttribute("data-v14fan"))return;
+ var deck=document.getElementById("deck");
+ if(!deck||!deck.querySelector(".card3d")){if(++tries<40)setTimeout(init,250);return;}
+ work.setAttribute("data-v14fan","1");
+ /* stop old deck videos so v12 loop cannot play detached media */
+ deck.querySelectorAll("video").forEach(function(v){try{v.pause();v.removeAttribute("src");v.load();}catch(e){}});
+ var h2=work.querySelector("h2");
+ if(h2)h2.innerHTML="Swipe the<br><em>deck.</em>";
+ var lead=work.querySelector(".lead");
+ if(lead)lead.innerHTML="<strong>The work speaks for itself.</strong> Real films, playing right here. Tap any film to watch. More on our Instagram, @plumhouse.in.";
+ work.querySelectorAll(".v12-chips,.v12-hint,.deck-nav,.deck-count").forEach(function(el){el.remove();});
+ var filters=document.createElement("div");filters.className="v14-filters";filters.setAttribute("role","group");filters.setAttribute("aria-label","Filter work");
+ var wrap=document.createElement("div");wrap.className="v14-fan-wrap";wrap.setAttribute("aria-label","Signature work card fan. Swipe or use the arrow buttons to rotate the fan, tap a film to watch.");
+ wrap.innerHTML="<div class='v14-fan-bg' aria-hidden='true'><svg viewBox='0 0 1200 700' preserveAspectRatio='xMidYMid slice'><g><circle cx='600' cy='350' r='300' fill='none' stroke='rgba(196,30,48,.18)'/><circle cx='600' cy='350' r='215' fill='none' stroke='rgba(196,30,48,.14)'/></g><path d='M-40 520 C 220 380, 380 640, 640 480 S 1040 300, 1260 420' fill='none' stroke='rgba(196,30,48,.16)'/><path d='M-40 180 C 260 300, 420 60, 700 190 S 1060 340, 1260 210' fill='none' stroke='rgba(196,30,48,.12)'/></svg></div>"
+  +"<div class='v14-fan'></div>"
+  +"<div class='v14-fan-meta'><button type='button' class='v14-fan-nav' data-dir='-1' aria-label='Previous card'>\u2190</button>"
+  +"<div class='v14-fan-now'><strong></strong><span></span></div>"
+  +"<button type='button' class='v14-fan-nav' data-dir='1' aria-label='Next card'>\u2192</button></div>";
+ deck.replaceWith(filters);filters.after(wrap);
+ var fan=wrap.querySelector(".v14-fan"),nowT=wrap.querySelector(".v14-fan-now strong"),nowTag=wrap.querySelector(".v14-fan-now span");
+ var cards=[],vis=[],center=0,target=0,inView=false,lastIdx=-1;
+ function render(cat){
+  vis=VIDEOS.map(function(v,i){return i;}).filter(function(i){return cat==="All"||VIDEOS[i][2]===cat;});
+  fan.innerHTML=vis.map(function(vi,pos){var v=VIDEOS[vi];
+   return "<button type='button' class='v14-fan-card fan-card' data-title='"+v[1]+"' data-tag='"+v[2]+"'>"
+   +"<span class='fc-visual'><video src='videos/"+v[0]+"' muted loop playsinline preload='"+(pos===0?"auto":"metadata")+"'"+(pos===0?" autoplay fetchpriority='high'":"")+" disablepictureinpicture aria-label='"+v[1]+"'></video>"
+   +"<span class='fc-shade'></span><span class='v14-mute'>Tap to watch</span>"
+   +"<span class='fc-label'><small>"+v[2]+"</small><strong>"+v[1]+"</strong></span></span></button>";}).join("");
+  cards=Array.prototype.slice.call(fan.querySelectorAll(".v14-fan-card"));
+  center=0;target=0;lastIdx=-1;layout(0);sync(true);
+ }
+ filters.innerHTML=CATS.map(function(c,i){return "<button type='button' class='"+(i===0?"active":"")+"' data-cat='"+c+"'>"+c+"</button>";}).join("");
+ filters.querySelectorAll("button").forEach(function(b){b.addEventListener("click",function(){
+  filters.querySelectorAll("button").forEach(function(x){x.classList.remove("active");});
+  b.classList.add("active");render(b.getAttribute("data-cat"));});});
+ wrap.querySelectorAll(".v14-fan-nav").forEach(function(b){b.addEventListener("click",function(){target+=Number(b.getAttribute("data-dir"));});});
+ function cur(){var n=cards.length;return n?((Math.round(center)%n)+n)%n:0;}
+ function layout(ts){
+  var n=cards.length;if(!n)return;
+  var cardW=cards[0].offsetWidth||220,spacing=cardW*0.30;
+  cards.forEach(function(card,i){
+   var off=wrapOff(i-center,n),a=Math.abs(off);
+   var rot=off*6,y=a*a*9,sc=1-Math.min(0.12,a*0.035);
+   if(!reduced&&ts)y+=Math.sin(ts/1500+i*1.35)*3.5;
+   card.style.transform="translateX(calc(-50% + "+(off*spacing).toFixed(1)+"px)) translateY("+y.toFixed(1)+"px) rotate("+rot.toFixed(2)+"deg) scale("+sc.toFixed(3)+")";
+   card.style.zIndex=String(30-Math.round(a*4));
+   card.classList.toggle("is-center",a<0.5);
+   card.style.opacity=a>3.4?"0":String(1-Math.min(0.12,a*0.045));
+   card.style.pointerEvents=a>3.4?"none":"auto";
+  });
+  var i=cur();
+  if(i!==lastIdx&&cards.length){lastIdx=i;var v=VIDEOS[vis[i]];nowT.textContent=v[1];nowTag.textContent=v[2]+" \u00b7 Tap to watch";}
+ }
+ function sync(force){
+  var n=cards.length;
+  cards.forEach(function(card,i){var vid=card.querySelector("video");if(!vid)return;
+   var a=Math.abs(wrapOff(i-center,n));
+   if(inView&&a<=3.4&&vid.preload!=="auto")vid.preload="auto";
+   if(inView&&a<=2.5){if(vid.paused){var p=vid.play();if(p&&p.catch)p.catch(function(){});}}
+   else if(!vid.paused)vid.pause();
+   vid.muted=true;
+  });
+ }
+ if("IntersectionObserver" in window){new IntersectionObserver(function(en){inView=en[0].isIntersecting;sync(true);},{threshold:0.08,rootMargin:"100px"}).observe(work);}else inView=true;
+ var dragging=false,moved=0,startX=0,startC=0,downAt=0,downCard=null,lastSync=0;
+ wrap.addEventListener("pointerdown",function(e){
+  if(e.target.closest(".v14-fan-nav"))return;
+  dragging=true;moved=0;startX=e.clientX;startC=target;downAt=performance.now();
+  downCard=e.target.closest(".v14-fan-card");
+  try{wrap.setPointerCapture(e.pointerId);}catch(err){}
+ });
+ wrap.addEventListener("pointermove",function(e){
+  if(!dragging)return;moved=e.clientX-startX;target=startC-moved/130;
+ });
+ function end(e){
+  if(!dragging)return;dragging=false;
+  var wasTap=Math.abs(moved)<9&&performance.now()-downAt<500;
+  target=Math.round(target);
+  if(wasTap&&downCard){
+   var i=cards.indexOf(downCard),off=wrapOff(i-target,cards.length);
+   if(Math.abs(off)>0.5)target+=off;
+   downCard.setAttribute("data-v14tap",String(performance.now()));
+   if(window.__v14Open)window.__v14Open(downCard);
+  }
+  downCard=null;sync(true);
+ }
+ wrap.addEventListener("pointerup",end);wrap.addEventListener("pointercancel",end);
+ var lastTs=0;
+ function loop(ts){
+  requestAnimationFrame(loop);
+  if(document.hidden)return;
+  var dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0.016;lastTs=ts;
+  if(!inView&&Math.abs(target-center)<0.0005)return;
+  var k=reduced?1:1-Math.exp(-dt*(dragging?10:4.6));
+  center+=(target-center)*k;
+  if(Math.abs(target-center)<0.0005)center=target;
+  layout(ts);
+  if(ts-lastSync>450){lastSync=ts;sync(false);}
+ }
+ render("All");requestAnimationFrame(loop);
+}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
+window.addEventListener("load",init);
+})();
+<\/script>
 </body>
 </html>
 `;
