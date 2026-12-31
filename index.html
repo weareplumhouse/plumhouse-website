@@ -11306,6 +11306,9 @@ html[data-theme="dark"] #work .v14-fan-nav{background:rgba(255,255,255,.1);borde
 #work .v14-fan-now strong{display:block;font:400 1.05rem/1 Archivo,system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #work .v14-fan-now span{display:block;font:600 .58rem Archivo,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.65;margin-top:.35rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-theme="dark"] #work .v14-fan-now{color:#F2EAD9}
+/* v15 phone: no bottom nav bar, no reserved space */
+.bottomnav{display:none!important}
+.phone{padding-bottom:var(--bottom)!important}
 </style>
 <script id="v14-fixes-js">
 /* ===== v14 common: fullscreen tap + badge text ===== */
@@ -11348,6 +11351,7 @@ function close(){
 window.__v14Close=close;
 document.addEventListener("pointerdown",function(e){
  var card=e.target.closest?e.target.closest("#work .fan-card,#work .card3d"):null;
+ if(card&&card.classList.contains("v14-fan-card"))card=null;
  down=card?{x:e.clientX,y:e.clientY,t:performance.now(),card:card}:null;
 },true);
 document.addEventListener("pointerup",function(e){
@@ -11450,29 +11454,44 @@ function init(){
   });
  }
  if("IntersectionObserver" in window){new IntersectionObserver(function(en){inView=en[0].isIntersecting;sync(true);},{threshold:0.08,rootMargin:"100px"}).observe(work);}else inView=true;
- var dragging=false,moved=0,startX=0,startC=0,downAt=0,downCard=null,lastSync=0;
+ var dragging=false,moved=0,startX=0,startY=0,maxMove=0,startC=0,downAt=0,downCard=null,lastSync=0,activePointer=null,wasAnimating=false,suppressClickUntil=0;
  wrap.addEventListener("pointerdown",function(e){
-  if(e.target.closest(".v14-fan-nav"))return;
-  dragging=true;moved=0;startX=e.clientX;startC=target;downAt=performance.now();
+  if(e.target.closest(".v14-fan-nav")||activePointer!==null)return;
+  activePointer=e.pointerId;dragging=true;moved=0;maxMove=0;startX=e.clientX;startY=e.clientY;startC=target;downAt=performance.now();
+  wasAnimating=Math.abs(target-center)>0.02;
   downCard=e.target.closest(".v14-fan-card");
   try{wrap.setPointerCapture(e.pointerId);}catch(err){}
  });
  wrap.addEventListener("pointermove",function(e){
-  if(!dragging)return;moved=e.clientX-startX;target=startC-moved/130;
+  if(!dragging||e.pointerId!==activePointer)return;
+  moved=e.clientX-startX;
+  maxMove=Math.max(maxMove,Math.abs(moved),Math.abs(e.clientY-startY));
+  if(maxMove>10)target=startC-moved/130;
  });
- function end(e){
-  if(!dragging)return;dragging=false;
-  var wasTap=Math.abs(moved)<9&&performance.now()-downAt<500;
+ function end(e,cancelled){
+  if(!dragging||e.pointerId!==activePointer)return;dragging=false;activePointer=null;
+  var dx=e.clientX-startX,dy=e.clientY-startY;
+  maxMove=Math.max(maxMove,Math.abs(dx),Math.abs(dy));
+  var wasTap=!cancelled&&!wasAnimating&&maxMove<=10&&performance.now()-downAt<=450;
   target=Math.round(target);
+  if(!wasTap)suppressClickUntil=performance.now()+600;
   if(wasTap&&downCard){
    var i=cards.indexOf(downCard),off=wrapOff(i-target,cards.length);
-   if(Math.abs(off)>0.5)target+=off;
-   downCard.setAttribute("data-v14tap",String(performance.now()));
-   if(window.__v14Open)window.__v14Open(downCard);
+   if(Math.abs(off)>0.5){target+=off;}
+   else{
+    downCard.setAttribute("data-v14tap",String(performance.now()));
+    if(window.__v14Open)window.__v14Open(downCard);
+   }
   }
   downCard=null;sync(true);
  }
- wrap.addEventListener("pointerup",end);wrap.addEventListener("pointercancel",end);
+ wrap.addEventListener("pointerup",function(e){end(e,false);});
+ wrap.addEventListener("pointercancel",function(e){end(e,true);});
+ wrap.addEventListener("click",function(e){
+  if(performance.now()<suppressClickUntil&&e.target.closest(".v14-fan-card")){
+   e.preventDefault();e.stopPropagation();
+  }
+ },true);
  var lastTs=0;
  function loop(ts){
   requestAnimationFrame(loop);
