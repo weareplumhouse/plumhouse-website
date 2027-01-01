@@ -3549,13 +3549,19 @@ function impactShake(delay, pseudoOnly){
      body/html, so fixed bars stay put), and the view-transition
      overlay gets the same motion, keeping the shake continuous
      across the overlay handoff. Reduced motion never reaches here. */
+  /* v27: NEVER transform #story/#solid/.phone — ancestors of the
+     position:fixed hero. A transform there makes the ancestor the
+     containing block and the hero jumps by scrollY (the position
+     glitch), then settles offset. Shake the fixed hero itself and
+     each section individually, exactly like the scroll shake. */
   var layers = [
     {sel:".film", base:"scale(1.012) "},
-    {sel:"#story", base:""},
-    {sel:"#solid", base:""},
+    {sel:".chapter.ph-hero", base:""},
+    {sel:"#solid > section", base:"", all:true},
     {sel:"#nav", base:""},
     {sel:".ambient", base:"scale(1.02) "},
-    {sel:".phone", base:""},
+    {sel:".hero.ph-hero", base:""},
+    {sel:".phone > section", base:"", all:true},
     {sel:".bottomnav", base:"translateX(-50%) "},
     {sel:".topbar", base:""},
     {sel:"#bookingView", base:""},
@@ -3571,11 +3577,23 @@ function impactShake(delay, pseudoOnly){
       {transform: base + "translate3d(0,0,0)"}
     ];
   }
-  var opts = {duration:560, delay:delay, easing:"cubic-bezier(.22,1,.36,1)"};
+  var opts = {duration:560, delay:delay, easing:"cubic-bezier(.22,1,.36,1)", fill:"none"};
   if(!pseudoOnly){
     layers.forEach(function(l){
-      var el = document.querySelector(l.sel);
-      if(el && el.animate){ try{ el.animate(frames(l.base), opts); }catch(e){} }
+      var els = l.all ? document.querySelectorAll(l.sel)
+                      : [document.querySelector(l.sel)];
+      els.forEach(function(el){
+        if(!el || !el.animate) return;
+        try{
+          /* never stack thuds: a second shake replaces the first,
+             so offsets can never accumulate */
+          el.getAnimations().forEach(function(a){
+            if(a.id === "ph-thud") a.cancel();
+          });
+          var anim = el.animate(frames(l.base), opts);
+          anim.id = "ph-thud";
+        }catch(e){}
+      });
     });
     try{
       if(navigator.vibrate){
@@ -3595,6 +3613,7 @@ function impactShake(delay, pseudoOnly){
 /* Same immediate thud for the booking open (Start a Project etc.) */
 window.__phThud = function(){
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(window.__phClearShake) window.__phClearShake();
   impactShake(0);
 };
 /* Theme switch carries NO shake (it caused the flicker). Instead the
@@ -3633,6 +3652,7 @@ function unfreezeHero(){
 }
 btn.addEventListener("click",function(){
   if(busy)return;
+  if(window.__phClearShake) window.__phClearShake();
   var next=cur()==="dark"?"light":"dark";
   var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(reduced){apply(next);return;}
@@ -3654,7 +3674,7 @@ btn.addEventListener("click",function(){
     var vt=null;
     try{
       vt=document.startViewTransition(function(){
-        document.documentElement.classList.add("theme-vt");
+        document.documentElement.classList.remove("v5-theme-anim");
         apply(next);
       });
     }catch(e){vt=null;}
@@ -3664,12 +3684,12 @@ btn.addEventListener("click",function(){
           {clipPath:["circle(0px at "+cx+"px "+cy+"px)","circle("+maxD+"px at "+cx+"px "+cy+"px)"]},
           {duration:DUR,easing:ease,pseudoElement:"::view-transition-new(root)",fill:"forwards"});
       }).catch(function(){});
-      var finish=function(){document.documentElement.classList.remove("theme-vt");unfreezeHero();done();};
+      var finish=function(){setTimeout(function(){document.documentElement.classList.add("v5-theme-anim");},60);unfreezeHero();done();};
       vt.finished.then(finish,finish);
       setTimeout(finish,DUR+700); /* safety: never leave the toggle locked */
       return;
     }
-    document.documentElement.classList.remove("theme-vt");
+    document.documentElement.classList.add("v5-theme-anim");
     unfreezeHero(); /* freezeHero ran; never leave the video paused */
   }
   /* Fallback without View Transitions: the theme flips in the very same
@@ -4568,9 +4588,19 @@ function frame(now){
   var dt = lastFrame ? clamp((now - lastFrame)/1000, .001, .05) : .016;
   lastFrame = now;
   if (document.hidden) return;
-  var t = (now - startTime)/1000;
+  /* v27: freeze pauses the idle clock too. Before, idle parallax
+     kept advancing during the theme freeze and the hero visibly
+     drifted down/up catching up after the switch. */
   if (window.__phFreezeUntil && Date.now() < window.__phFreezeUntil &&
-      intro.done) return;
+      intro.done){
+    if(!window.__phFrozenAt) window.__phFrozenAt = now;
+    return;
+  }
+  if(window.__phFrozenAt){
+    startTime += now - window.__phFrozenAt;
+    window.__phFrozenAt = 0;
+  }
+  var t = (now - startTime)/1000;
   measureHero();
   var bookingOpen = !!(bkEl && bkEl.classList.contains("open"));
   var active = (heroVisible && !bookingOpen) || intro.playing;
@@ -5569,13 +5599,21 @@ window.addEventListener("load",apply);
    splits, reveal state classes). Re-apply as the DOM changes until
    every adjustment has landed, then stop watching. */
 try{
-  var mo=new MutationObserver(function(){
+  var mo=new MutationObserver(function(muts){
+    /* v27: theme/scroll class toggles on <html> must never re-apply
+       editor transforms — that snapped hero/section positions a few
+       px on every theme switch and nav solid toggle. */
+    var relevant = muts.some(function(m){ return m.target !== document.documentElement; });
+    if(!relevant) return;
     if(window.__phAdjustments&&window.__phAdjustments.missed.length===0){mo.disconnect();return;}
     apply();
     if(window.__phAdjustments.missed.length===0)mo.disconnect();
   });
   mo.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
-  setTimeout(function(){mo.disconnect();},120000);
+  /* late-created elements land within seconds of load; watching for
+     120s meant every reveal/nav class change re-applied transforms */
+  setTimeout(function(){mo.disconnect();},15000);
+  window.addEventListener("load",function(){setTimeout(function(){mo.disconnect();},4000);});
 }catch(e){}
 })();
 <\/script>
@@ -8878,13 +8916,19 @@ function impactShake(delay, pseudoOnly){
      body/html, so fixed bars stay put), and the view-transition
      overlay gets the same motion, keeping the shake continuous
      across the overlay handoff. Reduced motion never reaches here. */
+  /* v27: NEVER transform #story/#solid/.phone — ancestors of the
+     position:fixed hero. A transform there makes the ancestor the
+     containing block and the hero jumps by scrollY (the position
+     glitch), then settles offset. Shake the fixed hero itself and
+     each section individually, exactly like the scroll shake. */
   var layers = [
     {sel:".film", base:"scale(1.012) "},
-    {sel:"#story", base:""},
-    {sel:"#solid", base:""},
+    {sel:".chapter.ph-hero", base:""},
+    {sel:"#solid > section", base:"", all:true},
     {sel:"#nav", base:""},
     {sel:".ambient", base:"scale(1.02) "},
-    {sel:".phone", base:""},
+    {sel:".hero.ph-hero", base:""},
+    {sel:".phone > section", base:"", all:true},
     {sel:".bottomnav", base:"translateX(-50%) "},
     {sel:".topbar", base:""},
     {sel:"#bookingView", base:""},
@@ -8900,11 +8944,23 @@ function impactShake(delay, pseudoOnly){
       {transform: base + "translate3d(0,0,0)"}
     ];
   }
-  var opts = {duration:560, delay:delay, easing:"cubic-bezier(.22,1,.36,1)"};
+  var opts = {duration:560, delay:delay, easing:"cubic-bezier(.22,1,.36,1)", fill:"none"};
   if(!pseudoOnly){
     layers.forEach(function(l){
-      var el = document.querySelector(l.sel);
-      if(el && el.animate){ try{ el.animate(frames(l.base), opts); }catch(e){} }
+      var els = l.all ? document.querySelectorAll(l.sel)
+                      : [document.querySelector(l.sel)];
+      els.forEach(function(el){
+        if(!el || !el.animate) return;
+        try{
+          /* never stack thuds: a second shake replaces the first,
+             so offsets can never accumulate */
+          el.getAnimations().forEach(function(a){
+            if(a.id === "ph-thud") a.cancel();
+          });
+          var anim = el.animate(frames(l.base), opts);
+          anim.id = "ph-thud";
+        }catch(e){}
+      });
     });
     try{
       if(navigator.vibrate){
@@ -8924,6 +8980,7 @@ function impactShake(delay, pseudoOnly){
 /* Same immediate thud for the booking open (Start a Project etc.) */
 window.__phThud = function(){
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if(window.__phClearShake) window.__phClearShake();
   impactShake(0);
 };
 /* Theme switch carries NO shake (it caused the flicker). Instead the
@@ -8962,6 +9019,7 @@ function unfreezeHero(){
 }
 btn.addEventListener("click",function(){
   if(busy)return;
+  if(window.__phClearShake) window.__phClearShake();
   var next=cur()==="dark"?"light":"dark";
   var reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   if(reduced){apply(next);return;}
@@ -8983,7 +9041,7 @@ btn.addEventListener("click",function(){
     var vt=null;
     try{
       vt=document.startViewTransition(function(){
-        document.documentElement.classList.add("theme-vt");
+        document.documentElement.classList.remove("v5-theme-anim");
         apply(next);
       });
     }catch(e){vt=null;}
@@ -8993,12 +9051,12 @@ btn.addEventListener("click",function(){
           {clipPath:["circle(0px at "+cx+"px "+cy+"px)","circle("+maxD+"px at "+cx+"px "+cy+"px)"]},
           {duration:DUR,easing:ease,pseudoElement:"::view-transition-new(root)",fill:"forwards"});
       }).catch(function(){});
-      var finish=function(){document.documentElement.classList.remove("theme-vt");unfreezeHero();done();};
+      var finish=function(){setTimeout(function(){document.documentElement.classList.add("v5-theme-anim");},60);unfreezeHero();done();};
       vt.finished.then(finish,finish);
       setTimeout(finish,DUR+700); /* safety: never leave the toggle locked */
       return;
     }
-    document.documentElement.classList.remove("theme-vt");
+    document.documentElement.classList.add("v5-theme-anim");
     unfreezeHero(); /* freezeHero ran; never leave the video paused */
   }
   /* Fallback without View Transitions: the theme flips in the very same
@@ -9768,9 +9826,19 @@ function frame(now){
   var dt = lastFrame ? clamp((now - lastFrame)/1000, .001, .05) : .016;
   lastFrame = now;
   if (document.hidden) return;
-  var t = (now - startTime)/1000;
+  /* v27: freeze pauses the idle clock too. Before, idle parallax
+     kept advancing during the theme freeze and the hero visibly
+     drifted down/up catching up after the switch. */
   if (window.__phFreezeUntil && Date.now() < window.__phFreezeUntil &&
-      intro.done) return;
+      intro.done){
+    if(!window.__phFrozenAt) window.__phFrozenAt = now;
+    return;
+  }
+  if(window.__phFrozenAt){
+    startTime += now - window.__phFrozenAt;
+    window.__phFrozenAt = 0;
+  }
+  var t = (now - startTime)/1000;
   measureHero();
   var bookingOpen = !!(bkEl && bkEl.classList.contains("open"));
   var active = (heroVisible && !bookingOpen) || intro.playing;
@@ -12061,8 +12129,15 @@ try {
     function clearShake(){
       for (var j = 0; j < targets.length; j++) {
         targets[j].el.style.transform = "";
+        targets[j].el.style.transition = "";
       }
     }
+    /* theme switch / booking thud call this so no shake offset is
+       ever left sitting on the page or compounded with another */
+    window.__phClearShake = function(){
+      amp = 0; vel = 0; signedVel = 0; boostStart = -1; active = false;
+      clearShake();
+    };
 
     function frame(now){
       rafId = 0;
@@ -12090,14 +12165,14 @@ try {
       if (boostStart >= 0) {
         var p = (now - boostStart) / 800;
         if (p >= 1) boostStart = -1;
-        else target = Math.max(target, 1.15 * Math.sin(Math.PI * p)); /* tap-to-travel keeps its shake */
+        else target = Math.max(target, 0.9 * Math.sin(Math.PI * p)); /* tap-to-travel keeps its shake */
       }
 
       /* Ease the envelope: slower attack, gentler release —
          this is the ease-in / peak / ease-out the shake follows. */
       var tau = target > amp ? 130 : 200;
       amp += (target - amp) * (1 - Math.exp(-dt / tau));
-      if (target === 0 && amp < 0.012) amp = 0;
+      if (target === 0 && amp < 0.02) amp = 0;
 
       if (amp > 0) {
         active = true; /* v25: no will-change toggle (containing block) */
@@ -12113,11 +12188,16 @@ try {
                              0.12 * Math.sin(t * 0.091 + 3.3));
         /* A whisper of inertia: content lags a fraction behind
            the scroll direction, capped so it stays subtle. */
-        var lag = Math.max(-1.1, Math.min(1.1, -signedVel * 0.16)) * Math.min(1, a / 1.15);
-        var rot = 0.09 * Math.min(1, a / 1.15) * Math.sin(t * 0.024 + 0.6);
+        var lag = Math.max(-0.6, Math.min(0.6, -signedVel * 0.16)) * Math.min(1, a / 0.9);
+        var rot = 0.09 * Math.min(1, a / 0.9) * Math.sin(t * 0.024 + 0.6);
         var transform = "translate3d(" + x.toFixed(2) + "px," +
                         (yy + lag).toFixed(2) + "px,0) rotate(" + rot.toFixed(3) + "deg)";
         for (var m = 0; m < targets.length; m++) {
+          /* v27: sections carry CSS transform transitions (reveals);
+             without this the shake lagged behind the scroll and kept
+             drifting after it ended instead of returning to zero */
+          if (targets[m].el.style.transition !== "none")
+            targets[m].el.style.transition = "none";
           targets[m].el.style.transform = targets[m].base + transform;
         }
       } else if (active) {
