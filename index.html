@@ -4623,9 +4623,12 @@ function frame(now){
   var introEase = easeOutCubic(camState.intro);
   /* v24: ease scroll parallax toward target so slight scrolls
      never make the hero text jump up/down */
-  scrollParSmooth += (scrollParPx - scrollParSmooth) * .12;
+  var parK = 1 - Math.exp(-dt * 6); /* v25: frame-rate independent */
+  /* v25: hard per-frame step cap — hero can never jump in one frame,
+     even if a frame arrives late or scroll leaps */
+  scrollParSmooth += clamp((scrollParPx - scrollParSmooth) * parK, -1.5, 1.5);
   if (Math.abs(scrollParPx - scrollParSmooth) < .05) scrollParSmooth = scrollParPx;
-  scrollProgSmooth += (scrollProg - scrollProgSmooth) * .12;
+  scrollProgSmooth += clamp((scrollProg - scrollProgSmooth) * parK, -.002, .002);
   if (Math.abs(scrollProg - scrollProgSmooth) < .001) scrollProgSmooth = scrollProg;
   stage.style.transform =
     "translate3d(0,"+scrollParSmooth.toFixed(2)+"px,0) "+
@@ -9814,9 +9817,12 @@ function frame(now){
   var introEase = easeOutCubic(camState.intro);
   /* v24: ease scroll parallax toward target so slight scrolls
      never make the hero text jump up/down */
-  scrollParSmooth += (scrollParPx - scrollParSmooth) * .12;
+  var parK = 1 - Math.exp(-dt * 6); /* v25: frame-rate independent */
+  /* v25: hard per-frame step cap — hero can never jump in one frame,
+     even if a frame arrives late or scroll leaps */
+  scrollParSmooth += clamp((scrollParPx - scrollParSmooth) * parK, -1.5, 1.5);
   if (Math.abs(scrollParPx - scrollParSmooth) < .05) scrollParSmooth = scrollParPx;
-  scrollProgSmooth += (scrollProg - scrollProgSmooth) * .12;
+  scrollProgSmooth += clamp((scrollProg - scrollProgSmooth) * parK, -.002, .002);
   if (Math.abs(scrollProg - scrollProgSmooth) < .001) scrollProgSmooth = scrollProg;
   stage.style.transform =
     "translate3d(0,"+scrollParSmooth.toFixed(2)+"px,0) "+
@@ -12008,18 +12014,30 @@ try {
 
     /* Layers that move together, with any base transform they
        already carry (phone bottom nav is centred with one). */
+    /* v25: NEVER transform #story/.phone/#solid — they are ancestors
+       of the position:fixed hero (and wave canvas). A transform turns
+       an ancestor into the containing block for fixed descendants, so
+       the hero jumped by scrollY when shake engaged and back when it
+       cleared: the position glitch. Shake the fixed hero itself and
+       each section individually instead; no ancestor of anything
+       fixed is ever transformed. */
     var LAYERS = phone
-      ? [ { sel: ".ambient",   base: "scale(1.02) " },
-          { sel: ".phone",     base: "" },
-          { sel: ".bottomnav", base: "translateX(-50%) " } ]
-      : [ { sel: ".film",  base: "scale(1.012) " },
-          { sel: "#story", base: "" },
-          { sel: "#solid", base: "" },
-          { sel: "#nav",   base: "" } ];
+      ? [ { sel: ".ambient",        base: "scale(1.02) " },
+          { sel: ".hero.ph-hero",   base: "" },
+          { sel: ".phone > section", base: "", all: true },
+          { sel: ".topbar",         base: "" },
+          { sel: ".bottomnav",      base: "translateX(-50%) " } ]
+      : [ { sel: ".film",            base: "scale(1.012) " },
+          { sel: ".chapter.ph-hero", base: "" },
+          { sel: "#solid > section", base: "", all: true },
+          { sel: "#nav",             base: "" } ];
     var targets = [];
     for (var i = 0; i < LAYERS.length; i++) {
-      var el = document.querySelector(LAYERS[i].sel);
-      if (el) targets.push({ el: el, base: LAYERS[i].base });
+      var els = LAYERS[i].all
+        ? document.querySelectorAll(LAYERS[i].sel)
+        : [document.querySelector(LAYERS[i].sel)];
+      for (var q = 0; q < els.length; q++)
+        if (els[q]) targets.push({ el: els[q], base: LAYERS[i].base });
     }
     if (!targets.length) return;
 
@@ -12037,7 +12055,6 @@ try {
     function clearShake(){
       for (var j = 0; j < targets.length; j++) {
         targets[j].el.style.transform = "";
-        targets[j].el.style.willChange = "";
       }
     }
 
@@ -12077,10 +12094,7 @@ try {
       if (target === 0 && amp < 0.012) amp = 0;
 
       if (amp > 0) {
-        if (!active) {
-          active = true;
-          for (var j = 0; j < targets.length; j++) targets[j].el.style.willChange = "transform";
-        }
+        active = true; /* v25: no will-change toggle (containing block) */
         var t = now;
         var a = amp;
         /* Smooth handheld noise: layered sines, ~5Hz body with
