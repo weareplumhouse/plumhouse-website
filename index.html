@@ -7684,6 +7684,14 @@ html[data-theme="dark"] .chapter.ph-hero .ph-cta .btn:not(.ghost):hover{
 html[data-theme="dark"] .chapter.ph-hero .ph-cta .btn.ghost:hover{background:#f5f3ef!important;color:#121212!important}
 .hero-cta .btn:active{filter:brightness(1.08)}
 </style>
+<style id="v18-phone-hero-spacing">
+/* v18: phone hero only — clear space above wordmark/corner labels
+   so they are not cramped under the sticky header. Extra top
+   padding, slightly less bottom, wordmark height budget reduced
+   on short screens so lede + buttons still fit. PC untouched. */
+.hero.ph-hero{padding-top:72px;padding-bottom:28px;
+  --ph-wm-w:min(92vw,470px,calc((100svh - 348px)*.94))}
+</style>
 </head>
 <body>
 <div class="ambient" aria-hidden="true"></div>
