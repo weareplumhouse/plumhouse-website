@@ -144,9 +144,9 @@ button{font-family:inherit;cursor:pointer;min-height:2.75rem}
 @media(pointer:fine){#cursorGlow.on{opacity:1}}
 
 /* ---------- nav ---------- */
-nav{position:fixed;inset:0 0 auto 0;z-index:60;display:flex;align-items:center;gap:2rem;
+nav{position:fixed;inset:0 0 auto 0;z-index:60;display:flex;align-items:center;gap:2rem;border-bottom:1px solid transparent;box-sizing:border-box;
   padding:1rem clamp(1rem,4vw,3rem);transition:background .35s,box-shadow .35s,padding .35s}
-nav.scrolled{background:rgba(234,228,216,.86);backdrop-filter:blur(14px) saturate(1.1);box-shadow:0 1px 0 var(--line);padding-block:.7rem}
+nav.scrolled{background:rgba(234,228,216,.86);backdrop-filter:blur(14px) saturate(1.1);box-shadow:0 1px 0 var(--line);padding-block:1rem} /* v26: header height constant, solid bg only */
 .logo{font-family:"Archivo",system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:1.55rem;letter-spacing:.14em;text-decoration:none;line-height:1}
 .logo sup{font-size:.5em;letter-spacing:0}
 .nav-links{display:flex;gap:1.7rem;margin-left:auto}
@@ -1918,7 +1918,7 @@ html[data-theme="dark"] .film{background:#12100d}
   padding:5.6rem clamp(1rem,4vw,4rem) 4.6rem}
 .chapter.ph-hero .ph-lede{color:var(--ink2);
   font-size:clamp(1.02rem,1.5vw,1.18rem);line-height:1.58}
-nav.ph-chrome{transition:background .35s,box-shadow .35s,padding .35s,opacity .75s ease}
+nav.ph-chrome{transition:background .35s,box-shadow .35s,opacity .75s ease}
 @media(max-width:760px){
   .ph-hero{--ph-wm-w:min(92vw,calc((100svh - 270px)*.94));
     --ph-cam-w:calc(var(--ph-wm-w)*.96);
@@ -4668,8 +4668,8 @@ function frame(now){
     g.position.y = floatY + .08;
     g.position.x = mx*.16;
     var shScale = 1 - floatY*.55;
-    camShadow.style.transform = "translateX(calc(-50% + "+(mx*-14)+
-      "px)) scaleX("+shScale+")";
+    camShadow.style.transform = "translate(calc(-50% + "+(mx*-14+4)+
+      "px),25px) scaleX("+shScale+")"; /* v26: editor dx4/dy25 baked in */
     camShadow.style.opacity = String(.85 - floatY*1.4);
 
     /* hover reveal: subtle warm glow on the MacBook area under /
@@ -5549,7 +5549,13 @@ function apply(){
       else el.style.setProperty(p,r.st[p],"important");
     });
     var t=compose(r.m||{});
-    if(t)el.style.setProperty("transform",t,"important");
+    /* v26: #phStage/#phGlow/#phCamShadow transforms are owned by the
+       hero rAF loop. Their editor entries carry only a captured
+       baseTransform (stage matrix ty=90, no dx/dy); re-applying it
+       !important on every class mutation (this observer never
+       disconnects: 4 selectors stay missed) fought the loop and
+       made the hero jump ~90px up/down while scrolling. */
+    if(t&&r.s!=="#phStage"&&r.s!=="#phGlow"&&r.s!=="#phCamShadow")el.style.setProperty("transform",t,"important");
     if(r.t!=null&&el.children.length===0&&el.textContent!==r.t)el.textContent=r.t;
     if(r.a)Object.keys(r.a).forEach(function(a){el.setAttribute(a,r.a[a]);});
     applied++;
